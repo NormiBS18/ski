@@ -21,6 +21,7 @@ label{display:block;font-size:14px;font-weight:600;color:#3d4b59;margin:10px 0 4
 label>input,label>select,label>textarea{margin-top:4px;font-weight:400}
 header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px}
 header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#setBtn{position:relative}#sdot{position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:50%;border:2px solid #fff}#sdot.run{animation:sypulse 1s infinite}@keyframes sypulse{50%{opacity:.35}}
 .hbtn{background:#eef2f6;border-radius:11px;padding:9px 12px;font-weight:800;font-size:15px;min-width:44px;min-height:42px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;border-top:1px solid var(--line);display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border-radius:12px;font-size:11.5px;font-weight:700;color:var(--mute)}
@@ -232,7 +233,7 @@ tr.row{cursor:pointer}
 </style>
 </head>
 <body>
-<header><img src="data:image/jpeg;base64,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" alt="" style="width:38px;height:38px;border-radius:50%;flex:none"><h1 id="ttl">Skiexkursion BS18</h1><button class="hbtn" id="meBtn">NOR</button><button class="hbtn" id="setBtn" aria-label="Daten und Einstellungen">⚙︎</button></header>
+<header><img src="data:image/jpeg;base64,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" alt="" style="width:38px;height:38px;border-radius:50%;flex:none"><h1 id="ttl">Skiexkursion BS18</h1><button class="hbtn" id="meBtn">NOR</button><button class="hbtn" id="setBtn" aria-label="Daten und Einstellungen">⚙︎<span id="sdot" hidden></span></button></header>
 <main>
   <section id="v-grp"></section>
   <section id="v-ex" hidden></section>
@@ -699,7 +700,7 @@ function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){
  let n=null;try{n=JSON.parse(localStorage.getItem(KEYNF))}catch(e){}
  NF=Object.assign({cards:{},nums:[{n:"Euro-Notruf",tel:"112"},{n:"Pistenrettung Skigebiet",tel:""},{n:"Unterkunft",tel:""},{n:"Busunternehmen",tel:""},{n:"Schule (Büro)",tel:""}]},n||{});}
 let warned=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast("⚠️ Speichern nicht möglich – Seite im Browser öffnen")}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;toast("⚠️ Speichern nicht möglich – Seite im Browser öffnen")}}try{syDirty()}catch(e){}}
 function saveNF(){try{localStorage.setItem(KEYNF,JSON.stringify(NF))}catch(e){}}
 load();
 
@@ -723,7 +724,7 @@ const r1=v=>v==null?"–":(Math.round(v*10)/10).toLocaleString("de-DE");
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2000)}
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||12)}catch(e){}}
 function openSheet(html){$("#panel").innerHTML=html;$("#sheet").hidden=false;$("#panel").scrollTop=0;document.body.style.overflow="hidden";const x=$("#panel .x");if(x)x.onclick=closeSheet}
-function closeSheet(){$("#sheet").hidden=true;document.body.style.overflow="";render()}
+function closeSheet(){$("#sheet").hidden=true;document.body.style.overflow="";render();try{if(SY.k&&Date.now()-(SY.last||0)>30000)setTimeout(()=>sync(),800)}catch(e){}}
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 const head=(t,col)=>`<div class="ph"><h2 ${col?`style="color:${col}"`:""}>${t}</h2><button class="x" aria-label="schließen">✕</button></div>`;
 
@@ -1318,8 +1319,8 @@ function incForm(id){
 function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 function dataSheet(){
  const W=S.set.w;
- openSheet(head("Daten & Einstellungen")+`
- <div class="card"><h3>🔄 Abgleich am Abend</h3><p class="hint">Alle exportieren → eine Person importiert alle Dateien → schickt ihren Export an alle zurück. Doppelte Einträge werden erkannt.</p>
+ openSheet(head("Daten & Einstellungen")+syCard()+`
+ <div class="card"><h3>📁 Abgleich per Datei${SY.k?" (Notfallweg ohne Netz)":""}</h3><p class="hint">Alle exportieren → eine Person importiert alle Dateien → schickt ihren Export an alle zurück. Doppelte Einträge werden erkannt.</p>
  <p class="muted" style="font-size:14px">${alive(S.entries).length} Noten · ${alive(S.ex).length} Übungseinträge · ${alive(S.inc).length} Vorfälle</p>
  <button class="btn" id="exp">⬇︎ Exportieren</button><label class="btn sec" style="display:inline-flex;margin:4px 0">⬆︎ Importieren<input type="file" id="imp" accept=".json,application/json" multiple hidden></label></div>
  <div class="card"><h3>📥 Anmeldedaten</h3><p class="hint">Excel-Datei aus dem Auswertungstool wählen. Füllt die Notfallkarten (Kontakte, Haftpflicht, Alter, Hinweise). Die Daten bleiben nur auf diesem Gerät.</p><label class="btn" style="display:inline-flex;margin:4px 0">📥 Anmeldedaten importieren<input type="file" id="xlsimp" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
@@ -1335,7 +1336,8 @@ function dataSheet(){
  <div class="card"><h3>Schülerliste</h3><p class="hint">Ein Vorname pro Zeile. Bestehende Namen behalten ihre Daten.</p><textarea id="stu" style="min-height:160px">${sorted().map(s=>s.n).join("\n")}</textarea><button class="btn" id="sstu">Speichern</button></div>
  <div class="card"><h3>⭐ Übungs-Einstufung</h3><p class="hint">Eigene Einstufungen: ${Object.keys(S.tiers).length}. Zurücksetzen stellt die Startauswahl wieder her.</p><button class="btn sec" id="tres">Startauswahl wiederherstellen</button></div>
  <div class="card"><h3>🧪 Testphase</h3><button class="btn sec" id="demo">Testdaten erzeugen</button><button class="btn red" id="wipe">Alles zurücksetzen</button></div>
- <p class="legend">Prototyp · Daten liegen nur auf diesem Gerät (Browser-Speicher). Version 1.7</p>`);
+ <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.8</p>`);
+ syWire();
  $("#spfk").onclick=()=>{const k=$("#pfk").value.split("\n").map(x=>x.trim()).filter(Boolean);if(k.length){S.set.pfK=k;save();toast("Kriterien gespeichert")}};
  $("#tres").onclick=async()=>{if(await ask("Alle eigenen Einstufungen verwerfen?",{ok:"Zurücksetzen",danger:1})){S.tiers={};save();toast("Startauswahl wiederhergestellt");dataSheet()}};
  $("#mT").value=S.set.modeT;$("#mL").value=S.set.modeL;
@@ -1351,8 +1353,8 @@ function dataSheet(){
  $("#stch").onclick=()=>{const t=$("#tch").value.split("\n").map(l=>l.split(",")).filter(a=>a[0].trim()).map(a=>({k:a[0].trim().toUpperCase(),n:(a[1]||a[0]).trim()}));if(t.length){S.teachers=t;if(!t.some(x=>x.k===S.me))S.me=t[0].k;save();toast("Gespeichert")}};
  $("#sstu").onclick=async()=>{const names=[...new Set($("#stu").value.split("\n").map(x=>x.trim()).filter(Boolean))];const keep=names.map(n=>S.students.find(s=>s.n===n)||{id:"s"+uid(),n});
   const rem=S.students.filter(s=>!keep.includes(s));if(rem.length&&!await ask("Entfernt: "+rem.map(s=>s.n).join(", ")+". Fortfahren?",{ok:"Fortfahren"}))return;S.students=keep;cleanAsg();save();toast("Schülerliste gespeichert")};
- $("#demo").onclick=async()=>{if(!await ask("Testdaten erzeugen? (Noten, Einteilung, Übungen über 5 Tage)",{ok:"Erzeugen"}))return;demo();save();toast("Testdaten erzeugt");closeSheet()};
- $("#wipe").onclick=async()=>{if(await ask("Wirklich ALLES auf diesem Gerät löschen (Noten, Einteilungen, Übungen, Vorfälle)? Notfallkarten bleiben.",{ok:"Alles löschen",danger:1})){const me=S.me;S=fresh();S.me=me;S.groups.forEach(g=>S.asg[g.id]={t:[],s:[],task:"",meet:"",time:"",lead:""});save();toast("Zurückgesetzt");closeSheet()}};
+ $("#demo").onclick=async()=>{if(!await ask("Testdaten erzeugen? (Noten, Einteilung, Übungen über 5 Tage)"+(SY.k?"\n\n⚠️ Synchronisation ist aktiv: Die Testdaten landen auf ALLEN Geräten.":""),{ok:"Erzeugen"}))return;demo();save();toast("Testdaten erzeugt");closeSheet()};
+ $("#wipe").onclick=async()=>{if(await ask("Wirklich ALLES auf diesem Gerät löschen (Noten, Einteilungen, Übungen, Vorfälle)? Notfallkarten bleiben."+(SY.k?"\n\nHinweis: Synchronisation ist aktiv – beim nächsten Abgleich kommen die Daten der Kolleg*innen zurück.":""),{ok:"Alles löschen",danger:1})){const me=S.me;S=fresh();S.me=me;S.groups.forEach(g=>S.asg[g.id]={t:[],s:[],task:"",meet:"",time:"",lead:""});save();toast("Zurückgesetzt");closeSheet()}};
 }
 function merge(d){
  if(!d||d.kind!=="skiapp")throw new Error("falsche Datei");
@@ -1384,8 +1386,156 @@ function demo(){
  g.forEach(x=>{const pool=EXD.filter(d=>!x.lv||d.s.includes(x.lv));for(let d=0;d<4;d++)["VM","NM"].forEach(p=>{const t=st+d*864e5+(p==="NM"?5*36e5:0);for(let k=0;k<3;k++)S.ex.push({id:uid(),g:x.id,x:pool[Math.floor(Math.random()*pool.length)].n,t,by:ks[Math.floor(Math.random()*ks.length)]})})});
 }
 
+/* ================= Synchronisation (Firestore REST, Ende-zu-Ende verschlüsselt) =================
+   Jedes Gerät schreibt EIN Dokument fahrten/<TRIP>/geraete/<Geräte-ID> mit seinem kompletten Stand S –
+   gzip + AES-GCM, Schlüssel per PBKDF2 aus dem Team-Passwort. Der Server sieht nur Chiffretext.
+   Notfallkarten (NF) werden nie hochgeladen. Abgleich über die vorhandene merge()-Funktion. */
+const FB_CFG={apiKey:"",projectId:""}; /* nach Anlage des Firebase-Projekts eintragen (nicht geheim) */
+const TRIP="ski2027",KEYSY="skiApp2027_sync",PBKDF_IT=600000,CHECK="bs18-ski-ok";
+let SY=(()=>{try{return JSON.parse(localStorage.getItem(KEYSY))||{}}catch(e){return{}}})();
+if(!SY.dev)SY.dev="d"+uid();
+function sySave(){try{localStorage.setItem(KEYSY,JSON.stringify(SY))}catch(e){}}
+sySave();
+const syCfg=()=>FB_CFG.apiKey&&FB_CFG.projectId?FB_CFG:(SY.cfg&&SY.cfg.apiKey&&SY.cfg.projectId?SY.cfg:null);
+const syOK=()=>!!(window.isSecureContext&&window.crypto&&crypto.subtle);
+let syKey=null,syTok=null,syTokExp=0,syBusy=false,syAgain=false,syTimer=null,syState="idle",syErr="";
+const TE=new TextEncoder(),TD=new TextDecoder();
+const b64e=b=>{const a=new Uint8Array(b);let s="";for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const syZ=typeof CompressionStream!=="undefined"&&typeof DecompressionStream!=="undefined";
+const pipeZ=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new T("gzip"))).arrayBuffer());
+
+async function syDerive(pw,pid){
+ const base=await crypto.subtle.importKey("raw",TE.encode(pw.normalize("NFC")),"PBKDF2",false,["deriveBits"]);
+ return new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:TE.encode("bs18-skiapp|"+pid+"|"+TRIP),iterations:PBKDF_IT},base,256))}
+async function syK(){if(!syKey&&SY.k)syKey=await crypto.subtle.importKey("raw",b64d(SY.k),"AES-GCM",false,["encrypt","decrypt"]);return syKey}
+async function syEnc(obj){
+ let u=TE.encode(JSON.stringify(obj));const z=syZ?1:0;if(z)u=await pipeZ(u,CompressionStream);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const c=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:TE.encode("v1|"+z)},await syK(),u);
+ return{v:1,z,iv:b64e(iv),c:b64e(c)}}
+async function syDec(f){
+ const z=f.z?1:0;let u=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(f.iv),additionalData:TE.encode("v1|"+z)},await syK(),b64d(f.c)));
+ if(z){if(!syZ)throw new Error("Dieses Gerät ist zu alt zum Entpacken (iOS 16.4 / aktueller Browser nötig)");u=await pipeZ(u,DecompressionStream)}
+ return JSON.parse(TD.decode(u))}
+const fsF=o=>{const f={};Object.entries(o).forEach(([k,v])=>f[k]=typeof v==="number"?{integerValue:String(v)}:{stringValue:String(v)});return{fields:f}};
+const fsV=f=>{const o={};Object.entries(f||{}).forEach(([k,v])=>o[k]=v.integerValue!=null?+v.integerValue:v.stringValue);return o};
+
+async function syAuth(){
+ if(syTok&&Date.now()<syTokExp-60000)return syTok;
+ const key=encodeURIComponent(syCfg().apiKey);let r,j;
+ if(SY.rt){
+  r=await fetch("https://securetoken.googleapis.com/v1/token?key="+key,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(SY.rt)});
+  j=await r.json().catch(()=>({}));
+  if(r.ok){syTok=j.id_token;SY.rt=j.refresh_token;syTokExp=Date.now()+(+j.expires_in||3600)*1000;sySave();return syTok}
+  SY.rt=""}
+ r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+key,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({returnSecureToken:true})});
+ j=await r.json().catch(()=>({}));
+ if(!r.ok){const m=(j.error&&j.error.message)||r.status;throw new Error(/ADMIN_ONLY|OPERATION_NOT_ALLOWED/.test(m)?"Anonyme Anmeldung ist in Firebase nicht aktiviert":"Anmeldung bei Firebase fehlgeschlagen ("+m+")")}
+ syTok=j.idToken;SY.rt=j.refreshToken;syTokExp=Date.now()+(+j.expiresIn||3600)*1000;sySave();return syTok}
+async function fsReq(method,path,body,retry){
+ const url="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(syCfg().projectId)+"/databases/(default)/documents/fahrten/"+TRIP+path;
+ const r=await fetch(url,{method,cache:"no-store",headers:Object.assign({Authorization:"Bearer "+await syAuth()},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
+ if(r.status===401&&!retry){syTok=null;return fsReq(method,path,body,1)}
+ if(r.status===404&&method==="GET")return null;
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){const m=(j.error&&(j.error.status||j.error.message))||r.status;
+  throw new Error(m==="PERMISSION_DENIED"?"Zugriff verweigert – Firestore-Regeln prüfen":m==="FAILED_PRECONDITION"?"VORHANDEN":"Server: "+m)}
+ return j}
+
+async function syConnect(pw){
+ const raw=await syDerive(pw,syCfg().projectId);
+ const old=syKey;syKey=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);
+ try{
+  let d=await fsReq("GET","/meta/check");
+  if(!d||!d.fields){
+   if(!await ask("Für diese Fahrt ist noch kein Team-Passwort festgelegt.\n\nDieses Passwort jetzt für alle festlegen? Die Kolleg*innen geben danach genau dasselbe ein.",{ok:"Festlegen"})){syKey=old;return"abbruch"}
+   try{await fsReq("PATCH","/meta/check?currentDocument.exists=false",fsF(await syEnc(CHECK)))}
+   catch(e){if(e.message!=="VORHANDEN")throw e;d=await fsReq("GET","/meta/check")}}
+  if(d&&d.fields){let o=null;try{o=await syDec(fsV(d.fields))}catch(e){}if(o!==CHECK){syKey=old;return"falsch"}}
+  SY.k=b64e(raw);SY.peers={};SY.h="";SY.dirty=true;sySave();return"ok"}
+ catch(e){syKey=old;throw e}}
+
+function syHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+"."+s.length}
+function syDirty(){if(!SY.k)return;SY.dirty=true;syDot();clearTimeout(syTimer);syTimer=setTimeout(()=>sync(),10000)}
+function syDot(){const d=$("#sdot");if(!d)return;
+ const c=!SY.k||!syCfg()?"":syState==="err"?"var(--bad)":syState==="run"?"#3d82c9":(SY.dirty||SY.wait||!navigator.onLine)?"#e0a100":"var(--ok)";
+ d.style.background=c;d.hidden=!c;d.classList.toggle("run",syState==="run")}
+
+async function sync(manual){
+ if(!syOK()||!syCfg()||!SY.k||!S.me){syDot();return}
+ if(syBusy){syAgain=true;return}
+ if(!navigator.onLine){syState="idle";syDot();if(manual)toast("Offline – Abgleich folgt automatisch");return}
+ syBusy=true;syState="run";syDot();let neu=0;const von=new Set();
+ try{
+  const j=await fsReq("GET","/geraete?pageSize=300");
+  const before=JSON.stringify(S);let blocked=false;SY.peers=SY.peers||{};
+  for(const d of (j&&j.documents)||[]){
+   const id=d.name.split("/").pop();if(id===SY.dev)continue;
+   const p=SY.peers[id]||{};if(p.u===d.updateTime)continue;
+   if(editMode||(!manual&&!$("#sheet").hidden)){blocked=true;break} /* nicht mitten in einer Eingabe übernehmen */
+   let o;try{o=await syDec(fsV(d.fields))}catch(e){SY.peers[id]=Object.assign(p,{bad:1,u:d.updateTime});continue}
+   try{neu+=merge(o)}catch(e){continue}
+   SY.peers[id]={u:d.updateTime,by:o.from||"?",t:o.exported||0};if(o.from)von.add(o.from)}
+  const changed=JSON.stringify(S)!==before;
+  if(changed)save();
+  const h=syHash(JSON.stringify(S));
+  if(h!==SY.h){
+   const f=await syEnc(Object.assign({kind:"skiapp",from:S.me,exported:Date.now()},S));
+   if(f.c.length>950000)throw new Error("Datenmenge zu groß für die Synchronisation");
+   await fsReq("PATCH","/geraete/"+SY.dev,fsF(f));SY.h=h;SY.up=Date.now()}
+  clearTimeout(syTimer);
+  SY.dirty=false;SY.wait=blocked;SY.last=Date.now();syState="ok";syErr="";sySave();
+  if(changed){if($("#sheet").hidden&&!editMode)render();toast("🔄 "+(neu?neu+" neue Einträge":"Daten")+" von "+([...von].join(", ")||"Kolleg*innen"))}
+ }catch(e){syState="err";syErr=e.message||String(e)}
+ finally{syBusy=false;syDot();if(syAgain){syAgain=false;setTimeout(()=>sync(),1500)}}
+}
+
+const syAgo=t=>{if(!t)return"–";const m=Math.round((Date.now()-t)/6e4);return m<1?"gerade eben":m<60?"vor "+m+" Min.":m<1440?"vor "+Math.round(m/60)+" Std. ("+tm(t)+")":wd(t)+" "+tm(t)};
+function syCard(){
+ const h=`<div class="card" id="sycard"><h3>☁︎ Synchronisation</h3>`;
+ if(!syOK())return h+`<p class="hint">Nur in der installierten App bzw. über https://normibs18.github.io/ski/ möglich (sichere Verbindung nötig). Bis dahin: Abgleich per Datei unten.</p></div>`;
+ if(!syCfg())return h+`<p class="hint">Firebase-Konfiguration einfügen (den Block <code>firebaseConfig = {…}</code> aus der Firebase-Konsole). Enthält kein Passwort.</p>
+  <textarea id="sycfg" style="min-height:110px;font-size:13px" placeholder="apiKey: &quot;…&quot;, projectId: &quot;…&quot;"></textarea><button class="btn" id="sycfgok">Übernehmen</button></div>`;
+ if(!SY.k)return h+`<p class="hint">Team-Passwort eingeben (von Jens, nicht per Chat). Alle Daten werden auf dem Gerät damit verschlüsselt – der Server sieht nur Zeichensalat. Ein Mal pro Gerät nötig.</p>
+  <input type="password" id="sypw" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Team-Passwort">
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0"><input type="checkbox" id="sypws" style="width:auto"> anzeigen</label>
+  <button class="btn" id="sypwok">Verbinden</button>${SY.cfg&&!FB_CFG.apiKey?`<button class="btn sec" id="sycfgx">Konfiguration ändern</button>`:""}</div>`;
+ const peers=Object.values(SY.peers||{}).filter(p=>p.by),by={};
+ peers.forEach(p=>{if(!by[p.by]||by[p.by]<p.t)by[p.by]=p.t});
+ const bad=Object.values(SY.peers||{}).some(p=>p.bad);
+ const st=syState==="err"?`<b style="color:var(--bad)">⚠️ ${esc(syErr)}</b>`:!navigator.onLine?`<b style="color:#b07d00">Offline – Änderungen werden nachgeholt</b>`:SY.dirty||SY.wait?`<b style="color:#b07d00">Abgleich ausstehend</b>`:`<b style="color:var(--ok)">✓ Aktuell</b>`;
+ return h+`<p style="margin:4px 0 8px">${st}</p>
+  <p class="muted" style="font-size:14px;margin:2px 0">Letzter Abgleich: ${syAgo(SY.last)} · hochgeladen: ${syAgo(SY.up)}</p>
+  <p class="muted" style="font-size:14px;margin:2px 0 8px">${Object.keys(by).length?Object.entries(by).sort().map(([k,t])=>`<b>${esc(k)}</b> ${syAgo(t)}`).join(" · "):"Noch keine anderen Geräte gesehen."}</p>
+  ${bad?`<p class="hint" style="color:var(--bad)">Mindestens ein Gerät nutzt ein anderes Passwort – dessen Daten werden ignoriert.</p>`:""}
+  <button class="btn" id="synow">🔄 Jetzt abgleichen</button><button class="btn sec" id="syoff">Auf diesem Gerät trennen</button>
+  <p class="legend">Automatisch beim Öffnen, kurz nach jeder Änderung und alle 2 Minuten. Notfallkarten werden nie hochgeladen.</p></div>`}
+function syWire(){
+ if($("#sycfgok"))$("#sycfgok").onclick=()=>{const t=$("#sycfg").value;const g=k=>{const m=t.match(new RegExp('"?'+k+'"?\\s*:\\s*["\']([^"\']+)["\']'));return m?m[1].trim():""};
+  const c={apiKey:g("apiKey"),projectId:g("projectId")};if(!c.apiKey||!c.projectId){say("apiKey und projectId nicht gefunden.");return}
+  SY.cfg=c;SY.rt="";syTok=null;sySave();toast("Konfiguration übernommen");dataSheet()};
+ if($("#sycfgx"))$("#sycfgx").onclick=()=>{SY.cfg=null;sySave();dataSheet()};
+ if($("#sypws"))$("#sypws").onchange=e=>{$("#sypw").type=e.target.checked?"text":"password"};
+ if($("#sypwok"))$("#sypwok").onclick=async()=>{const pw=$("#sypw").value;
+  if(pw.length<16){say("Das Team-Passwort muss mindestens 16 Zeichen lang sein (z. B. vier zufällige Wörter).");return}
+  if(!S.me){pickMe();return}
+  const b=$("#sypwok");b.disabled=true;b.textContent="Prüfe … (einige Sekunden)";
+  try{const r=await syConnect(pw);
+   if(r==="falsch"){say("Das Passwort passt nicht zum Team-Passwort dieser Fahrt.");b.disabled=false;b.textContent="Verbinden";return}
+   if(r!=="ok"){b.disabled=false;b.textContent="Verbinden";return}
+   toast("Verbunden – gleiche ab …");await sync(true);dataSheet()}
+  catch(e){say("Verbinden fehlgeschlagen:\n"+(e.message||e));b.disabled=false;b.textContent="Verbinden"}};
+ if($("#synow"))$("#synow").onclick=async()=>{const b=$("#synow");b.disabled=true;b.textContent="Gleiche ab …";await sync(true);dataSheet()};
+ if($("#syoff"))$("#syoff").onclick=async()=>{if(!await ask("Synchronisation auf diesem Gerät trennen?\n\nDie Daten bleiben auf dem Gerät. Zum erneuten Verbinden ist das Team-Passwort nötig.",{ok:"Trennen"}))return;
+  delete SY.k;syKey=null;SY.peers={};SY.h="";SY.dirty=false;sySave();syDot();dataSheet()};
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")sync()});
+addEventListener("online",()=>sync());addEventListener("offline",syDot);
+setInterval(()=>{if(document.visibilityState==="visible")sync()},120000);
+
 /* ================= Start ================= */
-render();
+render();syDot();setTimeout(()=>sync(),1200);
 if(!S.me)setTimeout(pickMe,250);
 else if(!S.students.length)setTimeout(()=>toast("Noch keine Schüler – ⚙︎ → Anmeldedaten importieren"),600);
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
