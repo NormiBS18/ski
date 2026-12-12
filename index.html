@@ -1336,7 +1336,7 @@ function dataSheet(){
  <div class="card"><h3>Schülerliste</h3><p class="hint">Ein Vorname pro Zeile. Bestehende Namen behalten ihre Daten.</p><textarea id="stu" style="min-height:160px">${sorted().map(s=>s.n).join("\n")}</textarea><button class="btn" id="sstu">Speichern</button></div>
  <div class="card"><h3>⭐ Übungs-Einstufung</h3><p class="hint">Eigene Einstufungen: ${Object.keys(S.tiers).length}. Zurücksetzen stellt die Startauswahl wieder her.</p><button class="btn sec" id="tres">Startauswahl wiederherstellen</button></div>
  <div class="card"><h3>🧪 Testphase</h3><button class="btn sec" id="demo">Testdaten erzeugen</button><button class="btn red" id="wipe">Alles zurücksetzen</button></div>
- <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.8</p>`);
+ <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.8.1</p>`);
  syWire();
  $("#spfk").onclick=()=>{const k=$("#pfk").value.split("\n").map(x=>x.trim()).filter(Boolean);if(k.length){S.set.pfK=k;save();toast("Kriterien gespeichert")}};
  $("#tres").onclick=async()=>{if(await ask("Alle eigenen Einstufungen verwerfen?",{ok:"Zurücksetzen",danger:1})){S.tiers={};save();toast("Startauswahl wiederhergestellt");dataSheet()}};
@@ -1390,7 +1390,7 @@ function demo(){
    Jedes Gerät schreibt EIN Dokument fahrten/<TRIP>/geraete/<Geräte-ID> mit seinem kompletten Stand S –
    gzip + AES-GCM, Schlüssel per PBKDF2 aus dem Team-Passwort. Der Server sieht nur Chiffretext.
    Notfallkarten (NF) werden nie hochgeladen. Abgleich über die vorhandene merge()-Funktion. */
-const FB_CFG={apiKey:"",projectId:""}; /* nach Anlage des Firebase-Projekts eintragen (nicht geheim) */
+const FB_CFG={apiKey:"AIzaSyApkf6bf6j6kehmcDPRU9p1tOc9L0wtrrc",projectId:"bs18-ski"}; /* nach Anlage des Firebase-Projekts eintragen (nicht geheim) */
 const TRIP="ski2027",KEYSY="skiApp2027_sync",PBKDF_IT=600000,CHECK="bs18-ski-ok";
 let SY=(()=>{try{return JSON.parse(localStorage.getItem(KEYSY))||{}}catch(e){return{}}})();
 if(!SY.dev)SY.dev="d"+uid();

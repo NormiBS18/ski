@@ -1,5 +1,5 @@
-/* Service Worker Skiexkursion BS18 – App 1.8 */
-const VERSION = "ski-bs18-v5";
+/* Service Worker Skiexkursion BS18 – App 1.8.1 */
+const VERSION = "ski-bs18-v6";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
