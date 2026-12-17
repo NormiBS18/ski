@@ -56,6 +56,13 @@ main{padding:12px 12px calc(var(--nav) + 30px + env(safe-area-inset-bottom));max
 .x{font-size:24px;width:48px;height:48px;border-radius:14px;background:#eef2f6;flex:none}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#17222d;color:#fff;padding:11px 16px;border-radius:12px;font-weight:600;z-index:40;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.undo{position:fixed;left:50%;bottom:calc(var(--nav) + 70px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#17222d;color:#fff;padding:8px 8px 8px 16px;border-radius:14px;font-weight:600;z-index:46;display:flex;align-items:center;gap:12px;width:max-content;min-width:270px;max-width:94vw;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.undo[hidden]{display:none}
+.undo button{background:#ffd34d;color:#17222d;border-radius:10px;padding:10px 14px;font-weight:800;white-space:nowrap}
+.catrow{display:flex;flex-wrap:wrap;gap:6px}
+.catrow button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-weight:700;font-size:13px;min-height:36px}
+.catrow button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.cutb{display:flex;gap:8px;margin-top:8px}
 /* Gruppen */
 .dropbar{position:sticky;z-index:6;display:flex;gap:5px;background:var(--bg);padding:6px 0 8px;margin-bottom:4px}
 .dz{flex:1 1 0;min-width:0;border-radius:12px;background:var(--gc);color:#fff;font-weight:800;font-size:11px;line-height:1.15;padding:7px 2px;text-align:center;border:3px solid transparent;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
@@ -252,6 +259,7 @@ tr.row{cursor:pointer}
 <div class="sheet" id="dlg" hidden style="z-index:45;align-items:center"><div class="panel" id="dlgp" style="border-radius:18px;max-width:440px;margin:16px;max-height:80vh"></div></div>
 <div id="rv" hidden><div class="bar"><button id="rvz">🔍 Zoom</button><span style="flex:1"></span><button id="rvx">✕ Schließen</button></div><div class="sc"><img id="rvi" alt="Bewertungsraster Schneesport"></div></div>
 <div class="toast" id="toast"></div>
+<div class="undo" id="undo" hidden><span id="undot"></span><button id="undob">↩︎ Rückgängig</button></div>
 
 <script>
 const POOL=(()=>{
@@ -690,8 +698,8 @@ const PCT=[[95,15],[90,14],[85,13],[80,12],[75,11],[70,10],[65,9],[60,8],[55,7],
 const pctToP=v=>{for(const[a,p]of PCT)if(v>=a)return p;return 0};
 
 function fresh(){return{v:3,tiers:{},teachers:JSON.parse(JSON.stringify(TEACH)),me:"",students:NAMES.map((n,i)=>({id:"s"+(i+1),n})),
- entries:[],del:[],tests:{},fixT:{},fin:{},finDel:{},set:{w:{T:50,L:40,X:10},modeT:"dev",modeL:"avg",start:"2027-01-28",pfK:["Kontrolle","Dynamisch-rhythmische Fahrt","Oberkörper talwärts – Entkopplung","Stockeinsatz","Vertikalbewegung"]},
- groups:JSON.parse(JSON.stringify(GDEF)),asg:{},asgT:0,rank:null,snaps:[],ex:[],abs:[],counts:[],inc:[]}}
+ entries:[],del:[],tests:{},fixT:{},fin:{},finDel:{},set:{w:{T:50,L:40,X:10},modeT:"avg",modeL:"avg",start:"2027-01-28",pfK:["Kontrolle","Dynamisch-rhythmische Fahrt","Oberkörper talwärts – Entkopplung","Stockeinsatz","Vertikalbewegung"]},
+ cat:{},cu:[],cfg:{},groups:JSON.parse(JSON.stringify(GDEF)),asg:{},asgT:0,rank:null,snaps:[],ex:[],abs:[],counts:[],inc:[]}}
 let S,NF;
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  S=Object.assign(fresh(),d||{});S.set=Object.assign(fresh().set,S.set||{});
@@ -710,7 +718,14 @@ const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sorted=()=>[...S.students].sort((a,b)=>a.n.localeCompare(b.n,"de"));
-const alive=a=>a.filter(x=>!S.del.includes(x.id));
+const PEND=new Set();
+const alive=a=>a.filter(x=>!S.del.includes(x.id)&&!PEND.has(x.id));
+/* Löschen mit kurzem Rückgängig-Fenster: erst nach 7 s wird wirklich gelöscht (und synchronisiert) */
+let UQ=null;
+function undoCommit(){if(!UQ)return;clearTimeout(UQ.h);const q=UQ;UQ=null;if(!S.del.includes(q.id))S.del.push(q.id);PEND.delete(q.id);$("#undo").hidden=true;save()}
+function delUndo(id,label,redraw){undoCommit();PEND.add(id);UQ={id,redraw};$("#undot").textContent=label+" gelöscht";$("#undo").hidden=false;if(redraw)redraw();UQ.h=setTimeout(undoCommit,7000)}
+function undoBack(){if(!UQ)return;clearTimeout(UQ.h);PEND.delete(UQ.id);const r=UQ.redraw;UQ=null;$("#undo").hidden=true;buzz(10);if(r)r()}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)undoCommit()});window.addEventListener("pagehide",undoCommit);
 const pad2=n=>String(n).padStart(2,"0");
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())};
 const dayNo=t=>{const st=new Date(S.set.start+"T00:00:00"),d=new Date(dayKey(t)+"T00:00:00");const n=Math.round((d-st)/864e5)+1;return n>=1&&n<=14?n:null};
@@ -725,6 +740,7 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clea
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms||12)}catch(e){}}
 function openSheet(html){$("#panel").innerHTML=html;$("#sheet").hidden=false;$("#panel").scrollTop=0;document.body.style.overflow="hidden";const x=$("#panel .x");if(x)x.onclick=closeSheet}
 function closeSheet(){$("#sheet").hidden=true;document.body.style.overflow="";render();try{if(SY.k&&Date.now()-(SY.last||0)>30000)setTimeout(()=>sync(),800)}catch(e){}}
+$("#undob").onclick=undoBack;
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 const head=(t,col)=>`<div class="ph"><h2 ${col?`style="color:${col}"`:""}>${t}</h2><button class="x" aria-label="schließen">✕</button></div>`;
 
@@ -742,9 +758,10 @@ function statusOf(sid){const a=alive(S.abs).filter(x=>x.s===sid).sort((x,y)=>y.t
 const STI={krank:"🤒",verletzt:"🩹"};
 
 /* ================= Noten-Berechnung ================= */
+const modeT=()=>(S.cfg&&S.cfg.modeT&&S.cfg.modeT.v)||"avg";
 function areaAvg(sid,a,noPF){
  const es=alive(S.entries).filter(e=>e.s===sid&&e.a===a&&!e.pf);if(!es.length)return null;
- const mode=a==="T"?S.set.modeT:S.set.modeL;
+ const mode=a==="T"?modeT():S.set.modeL;
  if(mode==="avg")return es.reduce((x,e)=>x+e.p,0)/es.length;
  const days=[...new Set(alive(S.entries).filter(e=>e.a===a&&!e.pf).map(e=>dayKey(e.t)))].sort();
  let sw=0,sx=0;es.forEach(e=>{const w=days.indexOf(dayKey(e.t))+1;sw+=w;sx+=w*e.p});return sx/sw;
@@ -913,33 +930,79 @@ const DEFCORE={
  H:["Stockzug im Stand (Kutscher)","Koffer tragen","Jäger & Hund","Banane / Superman","Treiben lassen & halten","Kellner","Einbeinige Kurven","Stockeinsatz im Takt","Schwunggirlande","Synchronfahren","Kurvenzählen (Wedel-Weltmeister)"],
  L:["Einbeinige Kurven","Banane / Superman","Einskifahren","Zwergenschwünge","Radien wechseln","Trichter","Kurvenzählen (Wedel-Weltmeister)","Buckelpiste – Aufbau","Tiefschnee & Pistenrand","Rückwärtsfahren / Switch","Formationen"]};
 const TIER={core:{n:"⭐ Kernübung",o:0},std:{n:"Standard",o:1},hide:{n:"Ausgeblendet",o:2}};
-function tierAt(n,lv){const k=S.tiers[lv+"|"+n];if(k)return k.v;return (DEFCORE[lv]||[]).includes(n)?"core":"std"}
+function tierAt(n,lv){const k=S.tiers[lv+"|"+n];if(k)return k.v;const cx=exBy(n);if(cx&&cx.cu)return"core";return (DEFCORE[lv]||[]).includes(n)?"core":"std"}
 function tierOf(d,lv){if(lv)return tierAt(d.n,lv);const ts=[...d.s].map(l=>tierAt(d.n,l));return ts.includes("core")?"core":ts.every(t=>t==="hide")?"hide":"std"}
 function setTier(n,lv,v){S.tiers[lv+"|"+n]={v,t:Date.now(),by:S.me};save()}
 function useCount(n,lv){const gs=S.groups.filter(g=>!lv||g.lv===lv).map(g=>g.id);return alive(S.ex).filter(e=>e.x===n&&gs.includes(e.g)).length}
 function orderEx(list,lv){return list.map((d,i)=>({d,i,t:TIER[tierOf(d,lv)].o,u:useCount(d.n,lv)})).sort((a,b)=>a.t-b.t||b.u-a.u||a.i-b.i).map(x=>x.d)}
-const EXD=POOL.D;const exBy=n=>EXD.find(d=>d.n===n);
+const CATS8={ANF:["Anfänger","Anfängerschulung"],KON:["Kontrolle","Kontrolle"],DYN:["Dynamisch-rhythmisch","Dynamisch-rhythmische Fahrt"],OBK:["Oberkörper talwärts","Oberkörper talwärts – Entkopplung"],STO:["Stockeinsatz","Stockeinsatz"],VER:["Vertikalbewegung","Vertikalbewegung"],KAN:["Kanten & Carven","Kanten & Carven (Fortgeschrittene)"],SON:["Sonstiges","Sonstiges"]};
+const CATK=["ANF","KON","DYN","OBK","STO","VER","KAN","SON"];
+const CATSYN={OBK:"talorientierung talorientiert talwärts falllinie entkopplung",STO:"stock stöcke stockeinsatz",KAN:"kanten kante carven carving außenski aussenski",DYN:"rhythmus rhythmisch dynamik kurzschwung",VER:"vertikal hoch tief aufrichten",ANF:"anfänger anfängerschulung babyhang einstieg einsteiger",KON:"kontrolle bremsen tempo",SON:"sonstiges"};
+const CAT0={"Schneesterne": ["ANF"], "Hindernisse übersteigen": ["ANF"], "Hinfallen & Aufstehen": ["ANF"], "Ski vor- und zurückschieben": ["ANF", "SON"], "Ein-Ski-Roller": ["ANF"], "Partnerzug / Wagenrennen": ["ANF", "SON"], "Anschieben mit Stöcken": ["ANF", "STO"], "Schlittschuhschritt": ["ANF"], "Flamingo im Stand": ["ANF"], "Rundlauf mit Skistock": ["ANF", "SON"], "Springen schmal – breit": ["ANF"], "Liftfahrt simulieren": ["ANF"], "Staffeln & Stockparcours": ["ANF", "SON"], "Kanten hacken": ["ANF"], "Treppenschritt": ["ANF"], "Grätenschritt": ["ANF"], "Wende am Hang": ["ANF"], "Ochs am Berg": ["ANF"], "Aufsteigen nach Linien": ["ANF"], "Einbeinige Abfahrt": ["ANF"], "Paralleles Schussfahren": ["ANF", "SON"], "Schussfahrt mit Aufgaben": ["ANF", "SON"], "Zwerg – Riese": ["ANF", "VER"], "Hindernisparcours & Fuchsjagd": ["ANF", "KON"], "Pflug: so langsam wie möglich": ["ANF", "KON"], "Ampelspiel / Stopp auf Kommando": ["ANF", "KON"], "Einparken": ["ANF", "KON"], "Abschleppdienst": ["ANF", "KON"], "Leiser Hampelmann": ["ANF", "KON"], "Einbeiniges Bremsen": ["ANF", "KON"], "Hockeystopp für Einsteiger": ["ANF", "KON"], "Kürzester Bremsweg": ["ANF", "KON"], "Erste Kurve um die Markierung": ["ANF"], "Kurven aneinanderreihen": ["ANF"], "Hände zum Knie": ["ANF"], "Flieger": ["ANF", "OBK"], "Innenski stampfen": ["ANF"], "Knie / Hüfte nach innen": ["ANF"], "Umschauen": ["ANF"], "Hütchen-Slalom & Ausweichspiele": ["ANF", "KON"], "Bogentreten": ["ANF"], "Kurve auf Zeichen": ["ANF", "KON"], "Kiste ins Tal tragen": ["OBK"], "Rhythmische Pflugkurven": ["DYN"], "Pilze sammeln": ["VER"], "Pizza – Pommes": ["SON"], "Rakete – Fallschirm": ["SON"], "Anschieben in der Querfahrt": ["STO"], "Ski lupfen in der Querfahrt": ["SON"], "Pflugphase verkürzen": ["SON"], "Winkelspringen": ["DYN", "VER"], "Schrägfahren & Seitrutschen": ["KON"], "Bergziege": ["KAN"], "Kurve bergwärts": ["KON", "KAN"], "Hockeystopps aneinanderreihen": ["KON", "KAN"], "Parallele Bremse vor Stöcken": ["KON"], "Fuß- und Kniekippen (Tack-Tack)": ["KAN"], "Bergstemme / Flugstellung": ["KAN"], "Schattenfahren": ["DYN"], "Synchronfahren": ["DYN"], "Fadenkreuz": ["OBK"], "Kellner": ["OBK"], "Tal-TV / Fenster": ["OBK"], "Koffer tragen": ["OBK", "KAN"], "Aus dem Pflug auf die Kante": ["KON"], "Kartoffelstampfen": ["KAN"], "Flamingo in der Kurve": ["KAN"], "Schneeball übergeben": ["OBK"], "Lenkrad": ["OBK"], "Erste Pistentricks": ["SON"], "Kleine Schanze": ["SON"], "Wellenbahn & Pistendach": ["VER"], "Einbeinige Kurven": ["KAN"], "Ski verschieben": ["KAN"], "Fußgelenk berühren": ["VER", "KAN"], "Fluglotse / Stöcke mit Bodenkontakt": ["OBK", "KAN"], "Jäger & Hund": ["OBK", "KAN"], "Banane / Superman": ["OBK", "KAN"], "Duplofahrt": ["KAN"], "Pedalofahrt": ["KAN"], "Hüftkäfig": ["OBK", "KAN"], "Stockzug im Stand (Kutscher)": ["KAN"], "Treiben lassen & halten": ["KAN"], "Rowdy": ["KON"], "Carven zum Berg": ["KON", "KAN"], "Zigarette ausdrücken": ["KAN"], "Stöcke auf dem Handrücken": ["OBK"], "Antennen": ["OBK"], "Stöcke hinter dem Rücken / Arme verschränkt": ["OBK"], "Startnummer": ["OBK"], "Offene Skischuhe": ["SON"], "Vor-rück aus dem Sprunggelenk": ["SON"], "Stöcke hinter dem Po": ["SON"], "Skienden anheben": ["SON"], "Telemark / Gehen in der Kurve": ["OBK"], "Beifall hinter dem Rücken": ["SON"], "Schwimmen & Kopfball": ["VER"], "Basketball": ["VER"], "Stockeinsatz im Takt": ["STO", "VER"], "Schwunggirlande": ["STO", "VER"], "Hoch – tief – tief – tief": ["DYN", "VER"], "Stock, hoch und rum": ["STO", "VER"], "Treppensteigen in der Querfahrt": ["KAN"], "Doppelstockeinsatz": ["STO"], "Und-hepp-Chor": ["DYN", "STO"], "Kurvenzählen (Wedel-Weltmeister)": ["DYN"], "Zwergenschwünge": ["DYN"], "Trichter": ["KON", "DYN"], "Radien wechseln": ["KON", "DYN"], "Explosion": ["DYN", "VER"], "Belgischer Kreisel": ["DYN"], "Spiegelbild": ["DYN"], "Formationen": ["SON"], "Morsespiel": ["SON"], "Ticken": ["SON"], "Jäger des verlorenen Schatzes": ["OBK"], "Übergabe in der Kurve": ["KON"], "Fernsteuerung": ["KON"], "Buckelpiste – Aufbau": ["STO", "VER"], "Tiefschnee & Pistenrand": ["VER"], "Rückwärtsfahren / Switch": ["SON"], "360°-Drehungen": ["SON"], "Innenskikurven": ["KAN"], "Einskifahren": ["KAN"], "Schweizer Kreuz": ["KAN"], "Kanu fahren": ["STO", "KAN"], "Rennbasisschwung & Stangen": ["KAN"], "Gas geben – Bremsen": ["KON", "KAN"]};
+const catsOf=d=>d.cu?(d.c||[]):(S.cat&&S.cat[d.n]?S.cat[d.n].c:(CAT0[d.n]||[]));
+const CUIMG_MAX=520000;
+const cuImgSize=skip=>alive(S.cu).reduce((a,c)=>a+(c.id===skip?0:(c.img||"").length),0);
+function exAll(){const seen=new Set(POOL.D.map(d=>d.n.toLowerCase()));const out=POOL.D.slice();
+ alive(S.cu).slice().sort((a,b)=>(a.t0||0)-(b.t0||0)||(a.id<b.id?-1:1)).forEach(c=>{const k=c.n.toLowerCase();if(seen.has(k))return;seen.add(k);
+  out.push({n:c.n,s:c.s,t:"cu",z:c.z||"",b:c.b,v:c.v&&c.v.length?c.v:null,img:c.img||"",cu:c.id,c:c.c||[],o:"Eigene Übung",g:""})});return out}
+const exBy=n=>exAll().find(d=>d.n===n);
+const exHay=d=>(d.n+" "+d.z+" "+d.b+" "+(d.v||[]).join(" ")+" "+catsOf(d).map(c=>CATS8[c][1]+" "+CATSYN[c]).join(" ")).toLowerCase();
+const catOK=d=>exState.cf.every(c=>catsOf(d).includes(c));
+function shrink(file,max,q){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height));const cv=document.createElement("canvas");cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL("image/jpeg",q))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function toggleCat(n,c){const d=exBy(n);if(!d)return;const cur=catsOf(d).slice();const i=cur.indexOf(c);i<0?cur.push(c):cur.splice(i,1);const nc=CATK.filter(k=>cur.includes(k));
+ if(d.cu){const o=S.cu.find(x=>x.id===d.cu);if(o){o.c=nc;o.t=Date.now();o.by=S.me}}else S.cat[n]={c:nc,t:Date.now(),by:S.me};
+ save();buzz(10);const y=window.scrollY;renderEx();window.scrollTo(0,y);const el=[...document.querySelectorAll(".xcard")].find(x=>x.dataset.n===n);if(el)el.open=true}
+function cuEdit(id){
+ const c=id?S.cu.find(x=>x.id===id):null;const o=c||{s:"",c:[],v:[],img:""};let img=o.img||"";const cs=new Set(o.c),ss=new Set([...(o.s||"")]);
+ const info=()=>{const u=Math.round((cuImgSize(id)+img.length)*100/CUIMG_MAX);$("#cuinfo").textContent="Foto-Speicher aller eigenen Übungen: "+u+" % belegt (ca. 20 Fotos möglich)."+(img?"":"");$("#cuimg").innerHTML=img?`<img src="${img}" alt="" style="max-width:100%;max-height:200px;border-radius:10px">`:""};
+ const lb=t=>`<div style="font-weight:700;font-size:14px;margin:12px 0 4px">${t}</div>`;
+ openSheet(head(c?"Eigene Übung bearbeiten":"Eigene Übung anlegen")+`<p class="hint">Gilt für alle Lehrkräfte. Pflicht: Name, Stufen, Beschreibung. Keine Nachnamen oder Gesundheitsangaben eintragen.</p>
+ <label>Name *<input id="cun" maxlength="60" value="${esc(o.n||"")}" ${c?"readonly":""}></label>${c?'<p class="legend">Der Name lässt sich nicht ändern (Übung sonst nicht mehr zu den Einträgen zuordenbar). Bei Bedarf löschen und neu anlegen.</p>':""}
+ ${lb("Stufen *")}<div class="catrow" id="cus">${[..."PEHL"].map(k=>`<button type="button" data-k="${k}" class="${ss.has(k)?"on":""}">${LVN[k]}</button>`).join("")}</div>
+ <label>Beschreibung *<textarea id="cub" style="min-height:110px">${esc(o.b||"")}</textarea></label>
+ <label>Ziel (optional)<input id="cuz" maxlength="90" value="${esc(o.z||"")}"></label>
+ <label>Varianten (optional, eine pro Zeile)<textarea id="cuv" style="min-height:70px">${esc((o.v||[]).join("\n"))}</textarea></label>
+ ${lb("Kategorien (optional)")}<div class="catrow" id="cuc">${CATK.map(k=>`<button type="button" data-k="${k}" class="${cs.has(k)?"on":""}">${CATS8[k][1]}</button>`).join("")}</div>
+ ${lb("Foto (optional)")}<div id="cuimg"></div><div class="cutb"><label class="btn sec" style="display:inline-flex;margin:0">📷 Foto wählen<input type="file" id="cuf" accept="image/*" hidden></label><button class="btn sec" id="cufx" type="button" style="margin:0">Foto entfernen</button></div><p class="legend" id="cuinfo"></p>
+ <button class="save" id="cuok" style="margin-top:12px">Speichern</button>`);
+ info();
+ const tg=(sel,set)=>$$(sel+" button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;set.has(k)?set.delete(k):set.add(k);b.classList.toggle("on",set.has(k))});tg("#cus",ss);tg("#cuc",cs);
+ $("#cufx").onclick=()=>{img="";info()};
+ $("#cuf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let u;try{u=await shrink(f,480,.62)}catch(err){say("Das Foto konnte nicht gelesen werden.");return}
+  if(cuImgSize(id)+u.length>CUIMG_MAX){say("Foto-Speicher ist voll. Bitte bei einer anderen eigenen Übung das Foto entfernen oder auf dieses Foto verzichten.\n\n(Die Synchronisation hat eine Größengrenze.)");return}
+  img=u;info()};
+ $("#cuok").onclick=()=>{const n=$("#cun").value.trim(),b=$("#cub").value.trim();
+  if(!n||!ss.size||!b){say("Bitte Name, mindestens eine Stufe und eine Beschreibung ausfüllen.");return}
+  if(exAll().some(d=>d.n.toLowerCase()===n.toLowerCase()&&!(d.cu&&d.cu===id))){say("Eine Übung mit diesem Namen gibt es schon.");return}
+  const rec={id:id||uid(),n,s:[..."PEHL"].filter(k=>ss.has(k)).join(""),b,z:$("#cuz").value.trim(),v:$("#cuv").value.split("\n").map(x=>x.trim()).filter(Boolean),c:CATK.filter(k=>cs.has(k)),img,t:Date.now(),t0:o.t0||Date.now(),by:S.me};
+  if(c)S.cu[S.cu.indexOf(c)]=rec;else S.cu.push(rec);save();toast("Übung gespeichert");closeSheet()};
+}
+
 const thumb=d=>d&&d.img?`<img class="th" src="${d.img}" alt="">`:d&&d.svg?`<span class="th">${d.svg}</span>`:`<span class="th" style="display:flex;align-items:center;justify-content:center;font-size:24px">✏️</span>`;
 function doneMap(){const m={};alive(S.ex).forEach(e=>{(m[e.x]=m[e.x]||[]).push(e)});return m}
-let exState={tab:"pool",lv:"P",q:"",t:"",hg:"",showStd:false,showHide:false};
+let exState={tab:"pool",lv:"P",q:"",t:"",cf:[],hg:"",showStd:false,showHide:false};
 function renderEx(){
  const groups=S.groups.filter(g=>g.on);if(!exState.hg&&groups[0])exState.hg=groups[0].id;
  let h=`<div class="seg"><button data-et="pool" class="${exState.tab==="pool"?"on":""}">Übungspool</button><button data-et="hist" class="${exState.tab==="hist"?"on":""}">Historie</button></div>`;
  if(exState.tab==="pool"){
   const dm=doneMap();
-  const lv=exState.lv;const list=orderEx(EXD.filter(d=>(!lv||d.s.includes(lv))&&(!exState.t||d.t===exState.t)&&(!exState.q||(d.n+" "+d.z+" "+d.b+" "+(d.v||[]).join(" ")).toLowerCase().includes(exState.q))),lv);
-  const byT={core:[],std:[],hide:[]};list.forEach(d=>byT[tierOf(d,lv)].push(d));const searching=!!exState.q;
+  const lv=exState.lv;const list=orderEx(exAll().filter(d=>(!lv||d.s.includes(lv))&&(!exState.t||d.t===exState.t)&&catOK(d)&&(!exState.q||exHay(d).includes(exState.q))),lv);
+  const byT={core:[],std:[],hide:[]};list.forEach(d=>byT[tierOf(d,lv)].push(d));const searching=!!exState.q||exState.cf.length>0||!!exState.t;
   h+=`<div class="chips">${Object.entries(LVN).map(([k,v])=>`<button class="fchip ${exState.lv===k?"on":""}" data-lv="${k}"><span class="dot" style="background:${LVC[k]}"></span>${v}</button>`).join("")}<button class="fchip ${!exState.lv?"on":""}" data-lv="">Alle</button></div>
-  <input type="search" id="xq" placeholder="Suche: Koffer, Stock, Buckel …" value="${esc(exState.q)}"><p></p>
-  <select id="xt"><option value="">Alle Themen</option>${Object.entries(POOL.TH).map(([k,v])=>`<option value="${k}" ${exState.t===k?"selected":""}>${v}</option>`).join("")}</select>
+  <input type="search" id="xq" placeholder="Suche: Koffer, Talorientierung, Stockeinsatz …" value="${esc(exState.q)}"><p></p>
+  <select id="xt"><option value="">Alle Themen</option>${Object.entries(POOL.TH).map(([k,v])=>`<option value="${k}" ${exState.t===k?"selected":""}>${v}</option>`).join("")}<option value="cu" ${exState.t==="cu"?"selected":""}>Eigene Übungen</option></select>
+  <div class="catrow" style="margin-top:8px">${CATK.map(c=>`<button data-cf="${c}" class="${exState.cf.includes(c)?"on":""}">${CATS8[c][0]}</button>`).join("")}</div>
+  <button class="btn sec full" id="cuadd" style="margin-top:8px">＋ Eigene Übung anlegen</button>
   <p class="hint" style="margin-top:8px">${lv?LVN[lv]+": ":""}${byT.core.length} Kernübungen · ${byT.std.length} weitere · ${byT.hide.length} ausgeblendet. Häufig genutzte rutschen nach oben.</p>
   ${sec("⭐ Kernübungen",byT.core,true,"")}${sec("Weitere Übungen",byT.std,searching||exState.showStd,"showStd")}${sec("Ausgeblendet",byT.hide,exState.showHide,"showHide")}`;
   function sec(title,arr,open,flag){if(!arr.length)return"";return `<div class="hday" style="display:flex;align-items:center;gap:8px;margin-top:14px">${title} <span class="muted">(${arr.length})</span>${flag?`<button class="fchip" style="margin-left:auto;min-height:34px;padding:4px 12px" data-sec="${flag}">${open?"einklappen":"anzeigen"}</button>`:""}</div>`+(open?arr.map(card).join(""):"")}
   function card(d){const dn=(dm[d.n]||[]).sort((a,b)=>a.t-b.t);const gs=[...new Map(dn.map(e=>[e.g,e])).values()];
-   return `<details class="xcard"><summary>${thumb(d)}<div class="xt"><b>${tierOf(d,lv)==="core"?"⭐ ":""}${esc(d.n)}</b><span class="z">${esc(d.z)}</span><div class="lvd">${[..."PEHL"].map(k=>`<span class="dot" style="background:${d.s.includes(k)?LVC[k]:"#e3e8ed"}"></span>`).join("")}${gs.map(e=>{const g=S.groups.find(x=>x.id===e.g);return g?`<span class="done" style="background:${g.c}">${esc(g.n.slice(0,3))} ${wd(e.t).slice(0,2)}</span>`:""}).join("")}</div></div></summary>
+   return `<details class="xcard" data-n="${esc(d.n)}"><summary>${thumb(d)}<div class="xt"><b>${tierOf(d,lv)==="core"?"⭐ ":""}${esc(d.n)}</b><span class="z">${esc(d.z)}</span><span class="z" style="font-size:12px;opacity:.75">${catsOf(d).map(c=>CATS8[c][0]).join(" · ")||"–"}</span><div class="lvd">${[..."PEHL"].map(k=>`<span class="dot" style="background:${d.s.includes(k)?LVC[k]:"#e3e8ed"}"></span>`).join("")}${gs.map(e=>{const g=S.groups.find(x=>x.id===e.g);return g?`<span class="done" style="background:${g.c}">${esc(g.n.slice(0,3))} ${wd(e.t).slice(0,2)}</span>`:""}).join("")}</div></div></summary>
    <div class="xbody">${d.img?`<figure class="pic"><img src="${d.img}" alt=""><figcaption>Illustration</figcaption></figure>`:d.svg?`<figure class="pic"><span class="svgbox">${d.svg}</span><figcaption>Skizze (eigene Darstellung)</figcaption></figure>`:""}
    <p>${esc(d.b)}</p>${d.v?`<p><b>Varianten</b></p><ul>${d.v.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${d.m?`<p><b>Material:</b> ${esc(d.m)}</p>`:""}${d.h?`<p class="warn">⚠️ ${esc(d.h)}</p>`:""}
-   <p class="src">${esc(POOL.TH[d.t])} · ${esc(d.o||"")} · ${esc(d.g||"")}</p>
+   <p class="src">${esc(POOL.TH[d.t]||"Eigene Übung")} · ${esc(d.o||"")} · ${esc(d.g||"")}</p>
+   <div style="margin:8px 0 4px;font-size:13px;font-weight:700;color:#3d4b59">Kategorien (antippen zum Ändern):</div><div class="catrow">${CATK.map(c=>`<button data-cat="${c}" data-cn="${esc(d.n)}" class="${catsOf(d).includes(c)?"on":""}">${CATS8[c][1]}</button>`).join("")}</div>
+   ${d.cu?`<div class="cutb"><button class="btn sec" data-cuedit="${d.cu}" style="margin:0">✏️ Bearbeiten</button><button class="btn red" data-cudel="${d.cu}" style="margin:0">🗑 Löschen</button></div>`:""}
    ${lv?`<div style="margin:8px 0 4px;font-size:13px;font-weight:700;color:#3d4b59">Einstufung für ${LVN[lv]}:</div><div class="qrow">${Object.entries(TIER).map(([k,v])=>`<button data-tier="${k}" data-tn="${esc(d.n)}" class="${tierAt(d.n,lv)===k?"on":""}">${v.n}</button>`).join("")}</div>`:`<p class="legend">Zum Einstufen oben eine Gruppe wählen.</p>`}
    <button class="btn full" data-did="${esc(d.n)}">✓ Mit einer Gruppe gemacht …</button></div></details>`}
  }else{
@@ -957,6 +1020,11 @@ function renderEx(){
  $$("[data-sec]").forEach(b=>b.onclick=()=>{exState[b.dataset.sec]=!exState[b.dataset.sec];renderEx()});
  $$("[data-tier]").forEach(b=>b.onclick=e=>{e.stopPropagation();const n=b.dataset.tn,v=b.dataset.tier;setTier(n,exState.lv,v);buzz(10);toast(n+": "+TIER[v].n+" ("+LVN[exState.lv]+")");const y=window.scrollY;renderEx();window.scrollTo(0,y);const el=[...document.querySelectorAll(".xcard")].find(x=>x.querySelector(`[data-tn="${CSS.escape(n)}"]`));if(el&&v!=="hide")el.open=true});
  $$("[data-hg]").forEach(b=>b.onclick=()=>{exState.hg=b.dataset.hg;renderEx()});
+ $$("[data-cf]").forEach(b=>b.onclick=()=>{const c=b.dataset.cf,i=exState.cf.indexOf(c);i<0?exState.cf.push(c):exState.cf.splice(i,1);const y=window.scrollY;renderEx();window.scrollTo(0,y)});
+ $$("[data-cat]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleCat(b.dataset.cn,b.dataset.cat)});
+ $$("[data-cuedit]").forEach(b=>b.onclick=()=>cuEdit(b.dataset.cuedit));
+ $$("[data-cudel]").forEach(b=>b.onclick=()=>{const c=S.cu.find(x=>x.id===b.dataset.cudel);if(c)delUndo(c.id,"Übung „"+c.n+"“",renderEx)});
+ if($("#cuadd"))$("#cuadd").onclick=()=>cuEdit();
  if($("#xq")){$("#xq").oninput=e=>{exState.q=e.target.value.toLowerCase().trim();clearTimeout(renderEx._t);renderEx._t=setTimeout(()=>{renderEx();const q=$("#xq");q.focus();q.setSelectionRange(q.value.length,q.value.length)},350)};$("#xt").onchange=e=>{exState.t=e.target.value;renderEx()}}
  if($("#hadd"))$("#hadd").onclick=()=>exPicker(exState.hg);
  $$("[data-did]").forEach(b=>b.onclick=()=>{const n=b.dataset.did;openSheet(head("Mit welcher Gruppe?")+`<p class="hint">${esc(n)} · ${wd(Date.now())} ${partOf(Date.now())==="VM"?"Vormittag":"Nachmittag"}</p>`+S.groups.filter(g=>g.on).map(g=>`<button class="save" style="background:${g.c};margin-bottom:8px" data-gg="${g.id}">${esc(g.n)}</button>`).join(""));
@@ -966,7 +1034,7 @@ function renderEx(){
 function exPicker(gid){
  const g=S.groups.find(x=>x.id===gid);let q="",all=false;const chosen=new Set();const dm=doneMap();
  const draw=()=>{
-  const list=orderEx(EXD.filter(d=>(all||!g.lv||d.s.includes(g.lv))&&(!q||(d.n+" "+d.z).toLowerCase().includes(q))&&(all||q||tierOf(d,g.lv)!=="hide")),g.lv);
+  const list=orderEx(exAll().filter(d=>(all||!g.lv||d.s.includes(g.lv))&&(!q||(d.n+" "+d.z).toLowerCase().includes(q))&&(all||q||tierOf(d,g.lv)!=="hide")),g.lv);
   $("#plist").innerHTML=list.map(d=>{const had=(dm[d.n]||[]).filter(e=>e.g===gid);return `<div class="pick ${chosen.has(d.n)?"on":""}" data-pk="${esc(d.n)}"><span class="ck">${chosen.has(d.n)?"✓":""}</span>${thumb(d)}<div class="xt"><b>${tierOf(d,g.lv)==="core"?"⭐ ":""}${esc(d.n)}</b><span class="z">${had.length?"✔︎ schon gemacht: "+had.map(e=>wd(e.t).slice(0,2)+" "+partOf(e.t)).join(", "):esc(d.z)}</span></div></div>`}).join("");
   $$("#plist [data-pk]").forEach(r=>r.onclick=()=>{const n=r.dataset.pk;chosen.has(n)?chosen.delete(n):chosen.add(n);r.classList.toggle("on");r.querySelector(".ck").textContent=chosen.has(n)?"✓":"";$("#pok").textContent=`✓ ${chosen.size} Übung${chosen.size===1?"":"en"} eintragen`});
  };
@@ -1091,7 +1159,25 @@ function pfResults(){
 
 /* ================= NOTEN ================= */
 let sumTab="list",rkHl=null;
-const sumSeg=()=>`<div class="seg"><button data-st="list" class="${sumTab==="list"?"on":""}">Notenliste</button><button data-st="rank" class="${sumTab==="rank"?"on":""}">🏆 Rangfolge</button></div>`;
+const sumSeg=()=>`<div class="seg"><button style="font-size:14px" data-st="list" class="${sumTab==="list"?"on":""}">Notenliste</button><button style="font-size:14px" data-st="ent" class="${sumTab==="ent"?"on":""}">📋 Einträge</button><button style="font-size:14px" data-st="rank" class="${sumTab==="rank"?"on":""}">🏆 Rangfolge</button></div>`;
+function entDel(id,redraw){const e=S.entries.find(x=>x.id===id);delUndo(id,e?stName(e.s)+" · "+(e.pf?"🎿 ":e.a==="T"?"Technik ":"LKA ")+e.p+" P":"Eintrag",redraw)}
+const entF={a:"",by:"",day:"",open:new Set()};
+function renderEntries(){
+ const all=alive(S.entries);const days=[...new Set(all.map(e=>dayKey(e.t)))].sort();const bys=[...new Set(all.map(e=>e.by))].sort();
+ const f=all.filter(e=>(!entF.a||(entF.a==="PF"?e.pf:e.a===entF.a&&!e.pf))&&(!entF.by||e.by===entF.by)&&(!entF.day||dayKey(e.t)===entF.day));
+ const avg=a=>a.length?a.reduce((x,e)=>x+e.p,0)/a.length:null;
+ const rows=sorted().map(s=>{const es=f.filter(e=>e.s===s.id).sort((x,y)=>y.t-x.t);const T=es.filter(e=>e.a==="T"&&!e.pf),L=es.filter(e=>e.a==="L"&&!e.pf),P=es.filter(e=>e.pf);
+  return `<details class="xcard" data-es="${s.id}" ${entF.open.has(s.id)?"open":""}><summary><div class="xt"><b>${esc(s.n)}</b><span class="z">Technik ${T.length}× · Ø ${r1(avg(T))} &nbsp;|&nbsp; LKA ${L.length}× · Ø ${r1(avg(L))}${P.length?" &nbsp;|&nbsp; 🎿 "+P.map(e=>e.p).join(","):""}</span></div></summary>
+  <div class="xbody">${es.map(e=>`<div class="entry"><span class="p">${e.p}</span><span class="d">${e.pf?"<b style='color:var(--ink)'>🎿 Präsentationsfahrt</b>":e.a==="T"?"Technik":"LKA"}${e.note?" · 💬 „"+esc(e.note)+"“":""}<br>${fmtD(e.t)} · ${esc(e.by)}</span><button class="del" data-edel="${e.id}">Löschen</button></div>`).join("")||'<p class="muted">Keine Einträge (mit diesem Filter).</p>'}</div></details>`}).join("");
+ $("#v-sum").innerHTML=sumSeg()+`<p class="hint">Alle Einzelwerte pro Schüler. Jede Lehrkraft darf löschen (7 Sekunden Rückgängig).</p>
+ <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><label>Bereich<select id="efa"><option value="">Alle</option><option value="T">Technik</option><option value="L">LKA</option><option value="PF">🎿 Präsentation</option></select></label><label>Lehrkraft<select id="efb"><option value="">Alle</option>${bys.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join("")}</select></label><label>Tag<select id="efd"><option value="">Alle</option>${days.map(d=>`<option value="${d}">${wd(new Date(d+"T12:00:00").getTime())}</option>`).join("")}</select></label></div>
+ <p class="legend">${f.length} von ${all.length} Einträgen</p>${rows}`;
+ $("#efa").value=entF.a;$("#efb").value=entF.by;$("#efd").value=entF.day;
+ $("#efa").onchange=e=>{entF.a=e.target.value;renderEntries()};$("#efb").onchange=e=>{entF.by=e.target.value;renderEntries()};$("#efd").onchange=e=>{entF.day=e.target.value;renderEntries()};
+ $$("[data-es]").forEach(d=>d.addEventListener("toggle",()=>{d.open?entF.open.add(d.dataset.es):entF.open.delete(d.dataset.es)}));
+ $$("[data-edel]").forEach(b=>b.onclick=()=>entDel(b.dataset.edel,()=>{const y=window.scrollY;renderEntries();window.scrollTo(0,y)}));
+ bindSumSeg();
+}
 function bindSumSeg(){$$("[data-st]").forEach(b=>b.onclick=()=>{sumTab=b.dataset.st;renderSum();window.scrollTo(0,0)})}
 const RKB={T:"Technik",L:"LKA",G:"Gesamt"};
 const f1=v=>v==null?"–":(Math.round(v*10)/10).toLocaleString("de-DE",{minimumFractionDigits:1});
@@ -1132,11 +1218,12 @@ async function rkMove(id,d){
 }
 function renderSum(){
  if(sumTab==="rank")return renderRank();
+ if(sumTab==="ent")return renderEntries();
  const W=S.set.w;
  $("#v-sum").innerHTML=sumSeg()+`<p class="hint">Gesamt = Technik ${W.T} % · LKA ${W.L} % · Test ${W.X} %. Name antippen für Verlauf, Fehltage und Testergebnis.</p>
  <div class="tbl"><table><tr><th>Name</th><th>Tech&shy;nik</th><th>🎿 Fahrt</th><th>LKA</th><th>Test</th><th>Ber.</th><th>End&shy;note</th></tr>
  ${sorted().map(s=>{const r=total(s.id),tp=S.tests[s.id],st=statusOf(s.id);return `<tr class="row" data-id="${s.id}"><td><b>${esc(s.n)}</b>${st?" "+STI[st.st]:""}</td><td>${r1(r.t)}</td><td>${pfOf(s.id)?pfOf(s.id).p:"–"}</td><td>${r1(r.l)}</td><td>${tp?tp.v+"%":"–"}</td><td class="muted">${r.g==null?"–":r1(r.g)}</td><td><button class="endb ${finOf(s.id)!=null?"man":""}" data-end="${s.id}">${endP(s.id)==null?"–":endP(s.id)+"·"+noteOf(endP(s.id))}${finOf(s.id)!=null?"✎":""}</button></td></tr>`}).join("")}
- </table></div><p class="legend">Ber. = berechnete Gesamtpunkte. Endnote antippen zum Ändern (✎ = von Hand gesetzt). Technik ohne Präsentationsfahrt: ${S.set.modeT==="dev"?"Entwicklung – spätere Tage zählen mehr":"einfacher Schnitt"} · LKA: ${S.set.modeL==="dev"?"Entwicklung":"einfacher Schnitt"}. Gesamt erscheint, sobald alle drei Bereiche vorliegen.</p>`;
+ </table></div><p class="legend">Ber. = berechnete Gesamtpunkte. Endnote antippen zum Ändern (✎ = von Hand gesetzt). Technik ohne Präsentationsfahrt: ${modeT()==="dev"?"Entwicklung – spätere Tage zählen mehr":"einfacher Schnitt (Mittelwert aller Einträge)"} · LKA: ${S.set.modeL==="dev"?"Entwicklung":"einfacher Schnitt"}. Gesamt erscheint, sobald alle drei Bereiche vorliegen.</p>`;
  bindSumSeg();
  $$("tr.row").forEach(r=>r.onclick=()=>detail(r.dataset.id));
  $$("[data-end]").forEach(b=>b.onclick=e=>{e.stopPropagation();endSheet(b.dataset.end)});
@@ -1160,7 +1247,7 @@ function detail(sid){
  const s=S.students.find(x=>x.id===sid),r=total(sid);
  const block=a=>{const es=alive(S.entries).filter(e=>e.s===sid&&e.a===a).sort((x,y)=>x.t-y.t);
   return `<div class="card"><h3 style="color:${a==="T"?"var(--T)":"var(--L)"}">${a==="T"?"Technik · Ø Woche "+r1(areaAvg(sid,a)):"LKA · Ø "+r1(areaAvg(sid,a))}</h3>${a==="T"&&pfOf(sid)?`<div class="legend">🎿 Präsentationsfahrt: <b>${pfOf(sid).p} P</b> (zählt nicht in den Schnitt)</div>`:""}${spark(es,a==="T"?"#1f5f99":"#c26a12")}
-  ${es.map(e=>`<div class="entry"><span class="p">${e.p}</span><span class="d">${e.pf?"<b style='color:var(--ink)'>🎿 Präsentationsfahrt</b><br>"+Object.entries(e.crit||{}).map(([k,v])=>esc(k)+": "+v).join(" · ")+(e.note?"<br>„"+esc(e.note)+"“":"")+"<br>":""}${!e.pf&&e.note?"💬 „"+esc(e.note)+"“<br>":""}${fmtD(e.t)} · ${esc(e.by)}</span>${e.by===S.me?`<button class="del" data-del="${e.id}">Löschen</button>`:""}</div>`).join("")||'<p class="muted">Keine Einträge.</p>'}</div>`};
+  ${es.map(e=>`<div class="entry"><span class="p">${e.p}</span><span class="d">${e.pf?"<b style='color:var(--ink)'>🎿 Präsentationsfahrt</b><br>"+Object.entries(e.crit||{}).map(([k,v])=>esc(k)+": "+v).join(" · ")+(e.note?"<br>„"+esc(e.note)+"“":"")+"<br>":""}${!e.pf&&e.note?"💬 „"+esc(e.note)+"“<br>":""}${fmtD(e.t)} · ${esc(e.by)}</span><button class="del" data-del="${e.id}">Löschen</button></div>`).join("")||'<p class="muted">Keine Einträge.</p>'}</div>`};
  const ab=alive(S.abs).filter(x=>x.s===sid&&x.st!=="fit").sort((x,y)=>x.t-y.t);
  openSheet(head(esc(s.n))+`<div class="card"><h3>Endnote: ${endP(sid)==null?"–":endP(sid)+" Punkte · Note "+noteOf(endP(sid))}${finOf(sid)!=null?" ✎":""}</h3><p class="legend" style="margin-top:-4px">Berechnet: ${r.g==null?"–":r1(r.g)}</p>
  <label>Test in %<input type="number" id="tp" min="0" max="100" inputmode="numeric" value="${S.tests[sid]?S.tests[sid].v:""}"></label>
@@ -1169,7 +1256,7 @@ function detail(sid){
  <div class="card"><h3>Fehltage (entschuldigt)</h3>${ab.length?ab.map(x=>`<div class="entry"><span>${STI[x.st]}</span><span class="d">${fmtD(x.t)} · ${x.st} · ${esc(x.by)}</span></div>`).join(""):'<p class="muted">Keine.</p>'}</div>`);
  $("#tp").oninput=e=>{$("#tpl").textContent=e.target.value===""?"":"= "+pctToP(+e.target.value)+" Punkte"};
  $("#tsave").onclick=()=>{const v=$("#tp").value;if(v==="")delete S.tests[sid];else S.tests[sid]={v:Math.max(0,Math.min(100,+v)),t:Date.now(),by:S.me};save();toast("Test gespeichert");detail(sid)};
- $$("[data-del]").forEach(b=>b.onclick=async()=>{if(await ask("Eintrag löschen?",{ok:"Löschen",danger:1})){S.del.push(b.dataset.del);save();detail(sid)}});
+ $$("[data-del]").forEach(b=>b.onclick=()=>entDel(b.dataset.del,()=>detail(sid)));
 }
 
 /* ================= ORGA ================= */
@@ -1328,7 +1415,7 @@ function dataSheet(){
  <div class="card"><h3>📊 Notenliste</h3><button class="btn" id="csv">⬇︎ CSV für Excel</button></div>
  <div class="card"><h3>Gewichtung & Berechnung</h3>
  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><label>Technik %<input type="number" id="wT" value="${W.T}"></label><label>LKA %<input type="number" id="wL" value="${W.L}"></label><label>Test %<input type="number" id="wX" value="${W.X}"></label></div>
- <label>Technik-Schnitt<select id="mT"><option value="dev">Entwicklung – spätere Tage zählen mehr</option><option value="avg">Einfacher Schnitt</option></select></label>
+ <label>Technik-Schnitt (gilt für alle Geräte)<select id="mT"><option value="avg">Einfacher Schnitt – Mittelwert aller Einträge</option><option value="dev">Entwicklung – spätere Tage zählen mehr</option></select></label>
  <label>LKA-Schnitt<select id="mL"><option value="avg">Einfacher Schnitt</option><option value="dev">Entwicklung – spätere Tage zählen mehr</option></select></label>
  <label>Erster Tag der Fahrt<input type="date" id="st" value="${S.set.start}"></label><button class="btn" id="sset">Übernehmen</button></div>
  <div class="card"><h3>🎿 Präsentationsfahrt</h3><p class="hint">Ein Kriterium pro Zeile.</p><textarea id="pfk" style="min-height:130px">${S.set.pfK.map(esc).join("\n")}</textarea><button class="btn" id="spfk">Speichern</button></div>
@@ -1336,11 +1423,11 @@ function dataSheet(){
  <div class="card"><h3>Schülerliste</h3><p class="hint">Ein Vorname pro Zeile. Bestehende Namen behalten ihre Daten.</p><textarea id="stu" style="min-height:160px">${sorted().map(s=>s.n).join("\n")}</textarea><button class="btn" id="sstu">Speichern</button></div>
  <div class="card"><h3>⭐ Übungs-Einstufung</h3><p class="hint">Eigene Einstufungen: ${Object.keys(S.tiers).length}. Zurücksetzen stellt die Startauswahl wieder her.</p><button class="btn sec" id="tres">Startauswahl wiederherstellen</button></div>
  <div class="card"><h3>🧪 Testphase</h3><button class="btn sec" id="demo">Testdaten erzeugen</button><button class="btn red" id="wipe">Alles zurücksetzen</button></div>
- <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.8.1</p>`);
+ <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.9</p>`);
  syWire();
  $("#spfk").onclick=()=>{const k=$("#pfk").value.split("\n").map(x=>x.trim()).filter(Boolean);if(k.length){S.set.pfK=k;save();toast("Kriterien gespeichert")}};
  $("#tres").onclick=async()=>{if(await ask("Alle eigenen Einstufungen verwerfen?",{ok:"Zurücksetzen",danger:1})){S.tiers={};save();toast("Startauswahl wiederhergestellt");dataSheet()}};
- $("#mT").value=S.set.modeT;$("#mL").value=S.set.modeL;
+ $("#mT").value=modeT();$("#mL").value=S.set.modeL;
  $("#exp").onclick=()=>{download(`ski-app_${S.me}_${dayKey(Date.now())}_${tm(Date.now()).replace(":","")}.json`,JSON.stringify(Object.assign({kind:"skiapp",from:S.me,exported:Date.now()},S)),"application/json");toast("Export erstellt")};
  $("#imp").onchange=async e=>{let n=0;const fs=[...e.target.files];e.target.value="";for(const f of fs){if(/\.xlsx?$/i.test(f.name)){importAnmeldung(f);return}let d=null;try{d=JSON.parse(await f.text())}catch(err){}if(d&&d.kind==="notfall"){await importNotfall(d);continue}try{n+=merge(d)}catch(err){await say("Datei nicht lesbar: "+f.name+"\n\nHier gehören Export-Dateien der Kolleg*innen (.json) hinein. Für die Excel aus dem Auswertungstool: „📥 Anmeldedaten importieren“.")}}save();toast(n+" neue Einträge übernommen");dataSheet()};
  $("#xlsimp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!/\.xlsx?$/i.test(f.name)){let d=null;try{d=JSON.parse(await f.text())}catch(err){}if(d&&d.kind==="notfall"){importNotfall(d);return}say("Bitte die Excel-Datei (.xlsx) aus dem Auswertungstool wählen.");return}importAnmeldung(f)};
@@ -1349,7 +1436,7 @@ function dataSheet(){
  $("#csv").onclick=()=>{const rows=[["Name","Technik","LKA","Test %","Test Punkte","Gesamt berechnet","Endnote Punkte","Endnote","von Hand","Anz. Technik","Anz. LKA","Fehltage","Präsentationsfahrt","Rang"]];const ro=rkOrder();
   sorted().forEach(s=>{const r=total(s.id);rows.push([s.n,r1(r.t),r1(r.l),S.tests[s.id]?S.tests[s.id].v:"",r.x==null?"":r.x,r.g==null?"":r1(r.g),endP(s.id)==null?"":endP(s.id),endP(s.id)==null?"":noteOf(endP(s.id)),finOf(s.id)!=null?"ja":"",alive(S.entries).filter(e=>e.s===s.id&&e.a==="T").length,alive(S.entries).filter(e=>e.s===s.id&&e.a==="L").length,new Set(alive(S.abs).filter(x=>x.s===s.id&&x.st!=="fit").map(x=>dayKey(x.t))).size,pfOf(s.id)?pfOf(s.id).p:"",ro.indexOf(s.id)+1])});
   download(`Noten_Skiexkursion_${dayKey(Date.now())}.csv`,"﻿"+rows.map(r=>r.join(";")).join("\r\n"),"text/csv;charset=utf-8")};
- $("#sset").onclick=()=>{S.set.w={T:+$("#wT").value||0,L:+$("#wL").value||0,X:+$("#wX").value||0};S.set.modeT=$("#mT").value;S.set.modeL=$("#mL").value;S.set.start=$("#st").value||S.set.start;save();toast("Übernommen")};
+ $("#sset").onclick=()=>{S.set.w={T:+$("#wT").value||0,L:+$("#wL").value||0,X:+$("#wX").value||0};if($("#mT").value!==modeT())S.cfg.modeT={v:$("#mT").value,t:Date.now(),by:S.me};S.set.modeL=$("#mL").value;S.set.start=$("#st").value||S.set.start;save();toast("Übernommen")};
  $("#stch").onclick=()=>{const t=$("#tch").value.split("\n").map(l=>l.split(",")).filter(a=>a[0].trim()).map(a=>({k:a[0].trim().toUpperCase(),n:(a[1]||a[0]).trim()}));if(t.length){S.teachers=t;if(!t.some(x=>x.k===S.me))S.me=t[0].k;save();toast("Gespeichert")}};
  $("#sstu").onclick=async()=>{const names=[...new Set($("#stu").value.split("\n").map(x=>x.trim()).filter(Boolean))];const keep=names.map(n=>S.students.find(s=>s.n===n)||{id:"s"+uid(),n});
   const rem=S.students.filter(s=>!keep.includes(s));if(rem.length&&!await ask("Entfernt: "+rem.map(s=>s.n).join(", ")+". Fortfahren?",{ok:"Fortfahren"}))return;S.students=keep;cleanAsg();save();toast("Schülerliste gespeichert")};
@@ -1366,6 +1453,9 @@ function merge(d){
  addArr("counts",e=>Object.assign({},e,{ok:e.ok.map(mp),miss:e.miss.map(mp)}));addArr("inc",e=>Object.assign({},e,{who:e.who.map(mp)}));
  (d.del||[]).forEach(id=>{if(!S.del.includes(id))S.del.push(id)});
  Object.entries(d.tiers||{}).forEach(([k,v])=>{if(!S.tiers[k]||S.tiers[k].t<v.t){S.tiers[k]=v;n++}});
+ S.cat=S.cat||{};Object.entries(d.cat||{}).forEach(([k,v])=>{if(!S.cat[k]||S.cat[k].t<v.t){S.cat[k]=v;n++}});
+ S.cfg=S.cfg||{};Object.entries(d.cfg||{}).forEach(([k,v])=>{if(!S.cfg[k]||S.cfg[k].t<v.t)S.cfg[k]=v});
+ S.cu=S.cu||[];(d.cu||[]).forEach(c=>{const i=S.cu.findIndex(x=>x.id===c.id);if(i<0){S.cu.push(c);n++}else if(S.cu[i].t<c.t){S.cu[i]=c;n++}});
  Object.entries(d.tests||{}).forEach(([k,v])=>{k=mp(k);if(!S.tests[k]||S.tests[k].t<v.t)S.tests[k]=v});
  S.fin=S.fin||{};S.finDel=S.finDel||{};Object.entries(d.finDel||{}).forEach(([k,v])=>{k=mp(k);if((S.finDel[k]||0)<v)S.finDel[k]=v});
  Object.entries(d.fin||{}).forEach(([k,v])=>{k=mp(k);if((!S.fin[k]||S.fin[k].t<v.t)&&(S.finDel[k]||0)<v.t)S.fin[k]=v});
@@ -1383,7 +1473,7 @@ function demo(){
  const ss=[...S.students].sort(()=>Math.random()-.5);g.forEach(x=>{S.asg[x.id].s=[];S.asg[x.id].t=[]});ss.forEach((s,i)=>S.asg[g[i%g.length].id].s.push(s.id));S.teachers.forEach((t,i)=>{if(g[i])S.asg[g[i].id].t.push(t.k)});S.asgT=Date.now();
  S.students.forEach(s=>{const base=3+Math.random()*9;for(let d=0;d<5;d++)["T","L"].forEach(a=>{if(Math.random()<.65){const p=Math.round(Math.max(0,Math.min(15,base+(a==="T"?d*.6:0)+(Math.random()*3-1.5))));S.entries.push({id:uid(),s:s.id,a,p,t:st+d*864e5+Math.random()*2.5e7,by:ks[Math.floor(Math.random()*ks.length)]})}});
   S.tests[s.id]={v:Math.round(40+Math.random()*60),t:Date.now(),by:S.me}});
- g.forEach(x=>{const pool=EXD.filter(d=>!x.lv||d.s.includes(x.lv));for(let d=0;d<4;d++)["VM","NM"].forEach(p=>{const t=st+d*864e5+(p==="NM"?5*36e5:0);for(let k=0;k<3;k++)S.ex.push({id:uid(),g:x.id,x:pool[Math.floor(Math.random()*pool.length)].n,t,by:ks[Math.floor(Math.random()*ks.length)]})})});
+ g.forEach(x=>{const pool=exAll().filter(d=>!x.lv||d.s.includes(x.lv));for(let d=0;d<4;d++)["VM","NM"].forEach(p=>{const t=st+d*864e5+(p==="NM"?5*36e5:0);for(let k=0;k<3;k++)S.ex.push({id:uid(),g:x.id,x:pool[Math.floor(Math.random()*pool.length)].n,t,by:ks[Math.floor(Math.random()*ks.length)]})})});
 }
 
 /* ================= Synchronisation (Firestore REST, Ende-zu-Ende verschlüsselt) =================
