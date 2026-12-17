@@ -980,7 +980,7 @@ function cuEdit(id){
 
 const thumb=d=>d&&d.img?`<img class="th" src="${d.img}" alt="">`:d&&d.svg?`<span class="th">${d.svg}</span>`:`<span class="th" style="display:flex;align-items:center;justify-content:center;font-size:24px">✏️</span>`;
 function doneMap(){const m={};alive(S.ex).forEach(e=>{(m[e.x]=m[e.x]||[]).push(e)});return m}
-let exState={tab:"pool",lv:"P",q:"",t:"",cf:[],hg:"",showStd:false,showHide:false};
+let exState={tab:"pool",lv:"P",q:"",t:"",cf:[],hg:"",showStd:null,showHide:false};
 function renderEx(){
  const groups=S.groups.filter(g=>g.on);if(!exState.hg&&groups[0])exState.hg=groups[0].id;
  let h=`<div class="seg"><button data-et="pool" class="${exState.tab==="pool"?"on":""}">Übungspool</button><button data-et="hist" class="${exState.tab==="hist"?"on":""}">Historie</button></div>`;
@@ -994,8 +994,8 @@ function renderEx(){
   <div class="catrow" style="margin-top:8px">${CATK.map(c=>`<button data-cf="${c}" class="${exState.cf.includes(c)?"on":""}">${CATS8[c][0]}</button>`).join("")}</div>
   <button class="btn sec full" id="cuadd" style="margin-top:8px">＋ Eigene Übung anlegen</button>
   <p class="hint" style="margin-top:8px">${lv?LVN[lv]+": ":""}${byT.core.length} Kernübungen · ${byT.std.length} weitere · ${byT.hide.length} ausgeblendet. Häufig genutzte rutschen nach oben.</p>
-  ${sec("⭐ Kernübungen",byT.core,true,"")}${sec("Weitere Übungen",byT.std,searching||exState.showStd,"showStd")}${sec("Ausgeblendet",byT.hide,exState.showHide,"showHide")}`;
-  function sec(title,arr,open,flag){if(!arr.length)return"";return `<div class="hday" style="display:flex;align-items:center;gap:8px;margin-top:14px">${title} <span class="muted">(${arr.length})</span>${flag?`<button class="fchip" style="margin-left:auto;min-height:34px;padding:4px 12px" data-sec="${flag}">${open?"einklappen":"anzeigen"}</button>`:""}</div>`+(open?arr.map(card).join(""):"")}
+  ${sec("⭐ Kernübungen",byT.core,true,"")}${sec("Weitere Übungen",byT.std,exState.showStd===null?searching:exState.showStd,"showStd")}${sec("Ausgeblendet",byT.hide,exState.showHide,"showHide")}`;
+  function sec(title,arr,open,flag){if(!arr.length)return"";return `<div class="hday" style="display:flex;align-items:center;gap:8px;margin-top:14px">${title} <span class="muted">(${arr.length})</span>${flag?`<button class="fchip" style="margin-left:auto;min-height:34px;padding:4px 12px" data-sec="${flag}" data-open="${open?1:0}">${open?"einklappen":"anzeigen"}</button>`:""}</div>`+(open?arr.map(card).join(""):"")}
   function card(d){const dn=(dm[d.n]||[]).sort((a,b)=>a.t-b.t);const gs=[...new Map(dn.map(e=>[e.g,e])).values()];
    return `<details class="xcard" data-n="${esc(d.n)}"><summary>${thumb(d)}<div class="xt"><b>${tierOf(d,lv)==="core"?"⭐ ":""}${esc(d.n)}</b><span class="z">${esc(d.z)}</span><span class="z" style="font-size:12px;opacity:.75">${catsOf(d).map(c=>CATS8[c][0]).join(" · ")||"–"}</span><div class="lvd">${[..."PEHL"].map(k=>`<span class="dot" style="background:${d.s.includes(k)?LVC[k]:"#e3e8ed"}"></span>`).join("")}${gs.map(e=>{const g=S.groups.find(x=>x.id===e.g);return g?`<span class="done" style="background:${g.c}">${esc(g.n.slice(0,3))} ${wd(e.t).slice(0,2)}</span>`:""}).join("")}</div></div></summary>
    <div class="xbody">${d.img?`<figure class="pic"><img src="${d.img}" alt=""><figcaption>Illustration</figcaption></figure>`:d.svg?`<figure class="pic"><span class="svgbox">${d.svg}</span><figcaption>Skizze (eigene Darstellung)</figcaption></figure>`:""}
@@ -1017,15 +1017,15 @@ function renderEx(){
  $("#v-ex").innerHTML=h;
  $$("[data-et]").forEach(b=>b.onclick=()=>{exState.tab=b.dataset.et;renderEx()});
  $$("[data-lv]").forEach(b=>b.onclick=()=>{exState.lv=b.dataset.lv;renderEx()});
- $$("[data-sec]").forEach(b=>b.onclick=()=>{exState[b.dataset.sec]=!exState[b.dataset.sec];renderEx()});
+ $$("[data-sec]").forEach(b=>b.onclick=()=>{exState[b.dataset.sec]=b.dataset.open!=="1";const y=window.scrollY;renderEx();window.scrollTo(0,y)});
  $$("[data-tier]").forEach(b=>b.onclick=e=>{e.stopPropagation();const n=b.dataset.tn,v=b.dataset.tier;setTier(n,exState.lv,v);buzz(10);toast(n+": "+TIER[v].n+" ("+LVN[exState.lv]+")");const y=window.scrollY;renderEx();window.scrollTo(0,y);const el=[...document.querySelectorAll(".xcard")].find(x=>x.querySelector(`[data-tn="${CSS.escape(n)}"]`));if(el&&v!=="hide")el.open=true});
  $$("[data-hg]").forEach(b=>b.onclick=()=>{exState.hg=b.dataset.hg;renderEx()});
- $$("[data-cf]").forEach(b=>b.onclick=()=>{const c=b.dataset.cf,i=exState.cf.indexOf(c);i<0?exState.cf.push(c):exState.cf.splice(i,1);const y=window.scrollY;renderEx();window.scrollTo(0,y)});
+ $$("[data-cf]").forEach(b=>b.onclick=()=>{exState.showStd=null;const c=b.dataset.cf,i=exState.cf.indexOf(c);i<0?exState.cf.push(c):exState.cf.splice(i,1);const y=window.scrollY;renderEx();window.scrollTo(0,y)});
  $$("[data-cat]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleCat(b.dataset.cn,b.dataset.cat)});
  $$("[data-cuedit]").forEach(b=>b.onclick=()=>cuEdit(b.dataset.cuedit));
  $$("[data-cudel]").forEach(b=>b.onclick=()=>{const c=S.cu.find(x=>x.id===b.dataset.cudel);if(c)delUndo(c.id,"Übung „"+c.n+"“",renderEx)});
  if($("#cuadd"))$("#cuadd").onclick=()=>cuEdit();
- if($("#xq")){$("#xq").oninput=e=>{exState.q=e.target.value.toLowerCase().trim();clearTimeout(renderEx._t);renderEx._t=setTimeout(()=>{renderEx();const q=$("#xq");q.focus();q.setSelectionRange(q.value.length,q.value.length)},350)};$("#xt").onchange=e=>{exState.t=e.target.value;renderEx()}}
+ if($("#xq")){$("#xq").oninput=e=>{exState.q=e.target.value.toLowerCase().trim();exState.showStd=null;clearTimeout(renderEx._t);renderEx._t=setTimeout(()=>{renderEx();const q=$("#xq");q.focus();q.setSelectionRange(q.value.length,q.value.length)},350)};$("#xt").onchange=e=>{exState.t=e.target.value;exState.showStd=null;renderEx()}}
  if($("#hadd"))$("#hadd").onclick=()=>exPicker(exState.hg);
  $$("[data-did]").forEach(b=>b.onclick=()=>{const n=b.dataset.did;openSheet(head("Mit welcher Gruppe?")+`<p class="hint">${esc(n)} · ${wd(Date.now())} ${partOf(Date.now())==="VM"?"Vormittag":"Nachmittag"}</p>`+S.groups.filter(g=>g.on).map(g=>`<button class="save" style="background:${g.c};margin-bottom:8px" data-gg="${g.id}">${esc(g.n)}</button>`).join(""));
    $$("[data-gg]").forEach(x=>x.onclick=()=>{S.ex.push({id:uid(),g:x.dataset.gg,x:n,t:Date.now(),by:S.me});save();toast("Eingetragen");closeSheet()})});
@@ -1423,7 +1423,7 @@ function dataSheet(){
  <div class="card"><h3>Schülerliste</h3><p class="hint">Ein Vorname pro Zeile. Bestehende Namen behalten ihre Daten.</p><textarea id="stu" style="min-height:160px">${sorted().map(s=>s.n).join("\n")}</textarea><button class="btn" id="sstu">Speichern</button></div>
  <div class="card"><h3>⭐ Übungs-Einstufung</h3><p class="hint">Eigene Einstufungen: ${Object.keys(S.tiers).length}. Zurücksetzen stellt die Startauswahl wieder her.</p><button class="btn sec" id="tres">Startauswahl wiederherstellen</button></div>
  <div class="card"><h3>🧪 Testphase</h3><button class="btn sec" id="demo">Testdaten erzeugen</button><button class="btn red" id="wipe">Alles zurücksetzen</button></div>
- <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.9</p>`);
+ <p class="legend">${SY.k?"Daten liegen auf diesem Gerät und verschlüsselt in Firestore (Frankfurt). Notfallkarten nur auf dem Gerät.":"Daten liegen nur auf diesem Gerät (Browser-Speicher)."} Version 1.9.1</p>`);
  syWire();
  $("#spfk").onclick=()=>{const k=$("#pfk").value.split("\n").map(x=>x.trim()).filter(Boolean);if(k.length){S.set.pfK=k;save();toast("Kriterien gespeichert")}};
  $("#tres").onclick=async()=>{if(await ask("Alle eigenen Einstufungen verwerfen?",{ok:"Zurücksetzen",danger:1})){S.tiers={};save();toast("Startauswahl wiederhergestellt");dataSheet()}};
@@ -1484,6 +1484,7 @@ const FB_CFG={apiKey:"AIzaSyApkf6bf6j6kehmcDPRU9p1tOc9L0wtrrc",projectId:"bs18-s
 const TRIP="ski2027",KEYSY="skiApp2027_sync",PBKDF_IT=600000,CHECK="bs18-ski-ok";
 let SY=(()=>{try{return JSON.parse(localStorage.getItem(KEYSY))||{}}catch(e){return{}}})();
 if(!SY.dev)SY.dev="d"+uid();
+if(SY.mv!==2){SY.peers={};SY.mv=2} /* nach Update alle Geräte-Stände neu zusammenführen (neue Datenfelder) */
 function sySave(){try{localStorage.setItem(KEYSY,JSON.stringify(SY))}catch(e){}}
 sySave();
 const syCfg=()=>FB_CFG.apiKey&&FB_CFG.projectId?FB_CFG:(SY.cfg&&SY.cfg.apiKey&&SY.cfg.projectId?SY.cfg:null);
